@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BigQuery Release Notes</title>
+  <meta name="description" content="Stay up to date with the latest BigQuery release notes from Google Cloud. Browse, filter, and share updates directly to Twitter/X." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <!-- Background ambient orbs -->
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-3"></div>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-brand">
+        <div class="brand-icon">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M14 2L25 8V20L14 26L3 20V8L14 2Z" fill="url(#bq-grad)" stroke="rgba(255,255,255,0.2)" stroke-width="0.5"/>
+            <path d="M14 6L22 10.5V19.5L14 24L6 19.5V10.5L14 6Z" fill="rgba(255,255,255,0.05)"/>
+            <circle cx="14" cy="14" r="3.5" fill="white" opacity="0.9"/>
+            <defs>
+              <linearGradient id="bq-grad" x1="3" y1="2" x2="25" y2="26" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#4285F4"/>
+                <stop offset="1" stop-color="#0D47A1"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-title">BigQuery<span class="brand-accent"> Release Notes</span></h1>
+          <p class="brand-sub">Google Cloud</p>
+        </div>
+      </div>
+      <div class="header-meta" id="header-meta">
+        <span class="meta-label">Last updated</span>
+        <span class="meta-value" id="feed-updated">—</span>
+      </div>
+      <button class="refresh-btn" id="refresh-btn" onclick="loadFeed()" aria-label="Refresh feed">
+        <svg class="refresh-icon" id="refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M23 4v6h-6"/>
+          <path d="M1 20v-6h6"/>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10"/>
+          <path d="M20.49 15a9 9 0 0 1-14.85 3.36L1 14"/>
+        </svg>
+        <span class="refresh-label">Refresh</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Filter bar -->
+  <div class="filter-bar" id="filter-bar" style="display:none;">
+    <div class="filter-inner">
+      <div class="search-wrap">
+        <svg class="search-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="text" id="search-input" class="search-input" placeholder="Search release notes…" oninput="filterEntries()" />
+      </div>
+      <div class="filter-tags" id="filter-tags">
+        <button class="tag-btn active" data-filter="all" onclick="setFilter('all', this)">All</button>
+        <button class="tag-btn" data-filter="Feature" onclick="setFilter('Feature', this)">Feature</button>
+        <button class="tag-btn" data-filter="Announcement" onclick="setFilter('Announcement', this)">Announcement</button>
+        <button class="tag-btn" data-filter="Breaking Change" onclick="setFilter('Breaking Change', this)">Breaking Change</button>
+        <button class="tag-btn" data-filter="Deprecation" onclick="setFilter('Deprecation', this)">Deprecation</button>
+        <button class="tag-btn" data-filter="Issue" onclick="setFilter('Issue', this)">Issue</button>
+        <button class="tag-btn" data-filter="Fix" onclick="setFilter('Fix', this)">Fix</button>
+      </div>
+      <div class="results-count" id="results-count"></div>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <main class="main-content">
+
+    <!-- Loading state -->
+    <div class="state-card" id="loading-state">
+      <div class="spinner-ring">
+        <div class="spinner-arc"></div>
+      </div>
+      <p class="state-text">Fetching latest release notes…</p>
+    </div>
+
+    <!-- Error state -->
+    <div class="state-card hidden" id="error-state">
+      <div class="state-icon error-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+      </div>
+      <p class="state-text" id="error-message">Unable to load release notes.</p>
+      <button class="retry-btn" onclick="loadFeed()">Try Again</button>
+    </div>
+
+    <!-- Empty state -->
+    <div class="state-card hidden" id="empty-state">
+      <div class="state-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+      </div>
+      <p class="state-text">No results match your search.</p>
+      <button class="retry-btn" onclick="clearSearch()">Clear Search</button>
+    </div>
+
+    <!-- Entries container -->
+    <div class="entries-grid" id="entries-container"></div>
+  </main>
+
+  <!-- Tweet Modal -->
+  <div class="modal-overlay hidden" id="tweet-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="x-logo">
+            <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.746l7.73-8.835L1.254 2.25H8.08l4.253 5.623 5.912-5.623Zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+            </svg>
+          </div>
+          <h2 id="modal-title" class="modal-title">Share on X (Twitter)</h2>
+        </div>
+        <button class="modal-close" onclick="closeTweetModal()" aria-label="Close modal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="tweet-compose">
+          <div class="tweet-avatar">BQ</div>
+          <div class="tweet-editor-wrap">
+            <textarea id="tweet-text" class="tweet-textarea" rows="5" maxlength="280" oninput="updateCharCount()" placeholder="Compose your tweet…"></textarea>
+            <div class="tweet-meta">
+              <span class="char-count" id="char-count">0 / 280</span>
+              <span class="tweet-hint">Characters remaining</span>
+            </div>
+          </div>
+        </div>
+        <div class="tweet-preview-label">Preview includes link to full release notes</div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeTweetModal()">Cancel</button>
+        <button class="btn-tweet" id="tweet-btn" onclick="openTwitter()">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.746l7.73-8.835L1.254 2.25H8.08l4.253 5.623 5.912-5.623Zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+          </svg>
+          Post to X
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
